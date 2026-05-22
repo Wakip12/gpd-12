@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi GPD Sungai Segak</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #059669;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #047857;
+        }
+        /* Glassmorphism utility */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        /* Page transitions */
+        .view-section {
+            display: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .view-section.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* Blogger Overrides to ensure full-page display */
+        #header-wrapper, #sidebar-wrapper, .comments, .post-footer, #footer-wrapper {
+            display: none !important;
+        }
+        .main-outer, .content-outer, .region-inner {
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: 100% !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="hidden" style="display:none;">
+        <img src="https://placehold.co/600x400/059669/ffffff?text=GPD+Sungai+Segak" alt="GPD Sungai Segak Banner" />
+        <p>Portal Resmi dan Sistem Kartu Keanggotaan Gerakan Pemuda Desa (GPD) Sungai Segak.</p>
+    </div>
+
+    <!-- SAKLAR DEPLOYMENT & KONFIGURASI GLOBAL -->
+    <script>
+        // Set TRUE untuk mencoba fitur secara instan di browser/Blogger tanpa database
+        // Set FALSE jika Anda sudah selesai menyebarkan Apps Script di Google Sheets Anda
+        const IS_PREVIEW = false; 
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbz8U6KoqHBVY-r8VXiGDhJ4Vy6koF0RKZZ3G_zO_mnXgZPceG9YYFYmV-2qhquGUzs5/exec;
+    </script>
+
+    <!-- Status Banner Koneksi Database -->
+    <div id="connection-status-banner" class="bg-amber-500 text-emerald-950 text-center py-2 px-4 text-xs font-bold shadow-inner flex items-center justify-center gap-2 transition-all duration-300">
+        <i class="fa-solid fa-circle-info"></i>
+        <span id="connection-status-text">Menggunakan Mode Demo (Offline). Data tidak akan tersimpan secara permanen ke Google Sheets.</span>
+    </div>
+
+    <header class="sticky top-0 z-50 bg-emerald-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('home')">
+                    <div class="bg-amber-500 p-2.5 rounded-xl shadow-inner flex items-center justify-center">
+                        <svg class="w-7 h-7 text-emerald-950" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-extrabold tracking-wider leading-none">GPD</h1>
+                        <span class="text-xs text-amber-400 font-semibold uppercase">Sungai Segak</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Nav Menu -->
+                <nav class="hidden md:flex items-center space-x-1">
+                    <button onclick="switchView('home')" class="nav-btn px-4 py-2 rounded-lg font-medium text-sm hover:bg-emerald-800 transition active">Profil</button>
+                    <button onclick="switchView('berita')" class="nav-btn px-4 py-2 rounded-lg font-medium text-sm hover:bg-emerald-800 transition">Berita</button>
+                    <button onclick="switchView('baksos')" class="nav-btn px-4 py-2 rounded-lg font-medium text-sm hover:bg-emerald-800 transition">Bakti Sosial</button>
+                    <button onclick="switchView('kta')" class="nav-btn px-4 py-2 rounded-lg font-medium text-sm hover:bg-emerald-800 transition">Kartu Anggota</button>
+                    <button onclick="switchView('kontak')" class="nav-btn px-4 py-2 rounded-lg font-medium text-sm hover:bg-emerald-800 transition">Hubungi Kami</button>
+                </nav>
+
+                <!-- Auth Buttons & Mobile Menu Trigger -->
+                <div class="flex items-center gap-3">
+                    <div id="user-status" class="hidden md:flex items-center gap-2">
+                        <!-- Statis/Dynamic user info rendered here -->
+                    </div>
+                    <button id="login-nav-btn" onclick="openLoginModal()" class="bg-amber-500 hover:bg-amber-600 text-emerald-950 px-5 py-2.5 rounded-xl font-bold text-sm shadow transition duration-200">
+                        <i class="fa-solid fa-right-to-bracket mr-2"></i>Masuk Portal
+                    </button>
+                    <button onclick="toggleMobileMenu()" class="md:hidden text-white p-2 focus:outline-none">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-emerald-950 border-t border-emerald-800 px-4 py-3 space-y-2">
+            <button onclick="switchView('home'); toggleMobileMenu()" class="block w-full text-left px-4 py-2 rounded-lg hover:bg-emerald-900 font-medium text-sm text-white">Profil</button>
+            <button onclick="switchView('berita'); toggleMobileMenu()" class="block w-full text-left px-4 py-2 rounded-lg hover:bg-emerald-900 font-medium text-sm text-white">Berita</button>
+            <button onclick="switchView('baksos'); toggleMobileMenu()" class="block w-full text-left px-4 py-2 rounded-lg hover:bg-emerald-900 font-medium text-sm text-white">Bakti Sosial</button>
+            <button onclick="switchView('kta'); toggleMobileMenu()" class="block w-full text-left px-4 py-2 rounded-lg hover:bg-emerald-900 font-medium text-sm text-white">Kartu Anggota</button>
+            <button onclick="switchView('kontak'); toggleMobileMenu()" class="block w-full text-left px-4 py-2 rounded-lg hover:bg-emerald-900 font-medium text-sm text-white">Hubungi Kami</button>
+        </div>
+    </header>
+
+    <!-- MAIN APP WRAPPER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-[calc(100vh-16rem)]">
+
+        <!-- ==================== TAMPILAN 1: BERANDA & PROFIL ==================== -->
+        <section id="view-home" class="view-section active space-y-12">
+            <!-- Hero Banner GPD -->
+            <div class="relative overflow-hidden bg-gradient-to-br from-emerald-800 to-teal-950 rounded-3xl text-white p-8 md:p-16 shadow-2xl">
+                <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                <div class="relative z-10 max-w-3xl space-y-6">
+                    <span class="bg-amber-500/20 text-amber-300 font-bold text-xs uppercase tracking-widest px-4 py-2 rounded-full border border-amber-500/30">Portal Pemuda Milenial</span>
+                    <h2 class="text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">Gerakan Pemuda Desa <span class="text-amber-400">Sungai Segak</span></h2>
+                    <p class="text-lg text-emerald-100 font-light leading-relaxed">Wadah perjuangan, kreasi, bakti sosial, dan kepemimpinan generasi muda untuk membangun peradaban desa yang maju, mandiri, dan bermartabat.</p>
+                    <div class="flex flex-wrap gap-4 pt-4">
+                        <button onclick="switchView('kta')" class="bg-amber-500 hover:bg-amber-600 text-emerald-950 px-6 py-3.5 rounded-2xl font-extrabold shadow-lg transition duration-200">
+                            Cetak Kartu Anggota
+                        </button>
+                        <button onclick="scrollToElement('profil-sejarah')" class="border border-white/30 hover:bg-white/10 px-6 py-3.5 rounded-2xl font-bold transition">
+                            Pelajari Profil GPD
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ringkasan Statistik -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="bg-emerald-100 p-3.5 rounded-xl text-emerald-600"><i class="fa-solid fa-users text-2xl"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Total Anggota</p>
+                        <h4 id="stat-total-anggota" class="text-2xl font-bold text-slate-800">124</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="bg-amber-100 p-3.5 rounded-xl text-amber-600"><i class="fa-solid fa-newspaper text-2xl"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Rilis Berita</p>
+                        <h4 id="stat-total-berita" class="text-2xl font-bold text-slate-800">18</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="bg-blue-100 p-3.5 rounded-xl text-blue-600"><i class="fa-solid fa-handshake-angle text-2xl"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Bakti Sosial</p>
+                        <h4 id="stat-total-baksos" class="text-2xl font-bold text-slate-800">9</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="bg-purple-100 p-3.5 rounded-xl text-purple-600"><i class="fa-solid fa-calendar-check text-2xl"></i></div>
+                    <div>
+                        <p class="text-xs text-slate-500 font-medium">Masa Jabatan</p>
+                        <h4 class="text-lg font-bold text-slate-800">2024 - 2029</h4>
+                    </div>
+                </div>
+            </div>
+
+            <div id="profil-sejarah" class="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-6">
+                <!-- Sejarah & Latar Belakang -->
+                <div class="lg:col-span-2 space-y-6 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="w-1.5 h-8 bg-emerald-600 rounded-full"></span>
+                        <h3 class="text-2xl font-extrabold text-slate-800">Sejarah & Latar Belakang</h3>
+                    </div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Gerakan Pemuda Desa (GPD) Sungai Segak dibentuk pada awal tahun 2024 sebagai respon positif generasi muda atas melimpahnya potensi desa yang belum terkelola optimal. Diinisiasi oleh tokoh muda kreatif bersama seluruh elemen pemuda dari tiap RT, GPD bertransformasi menjadi organisasi modern penopang pembangunan desa.
+                    </p>
+                    <p class="text-slate-600 leading-relaxed">
+                        Dengan memadukan kearifan lokal bernuansa agraris-religius dengan kompetensi milenial di era digital, GPD Sungai Segak berkomitmen penuh mengikis kepasifan generasi muda, sekaligus memelopori aktivitas filantropi bakti sosial bagi warga prasejahtera.
+                    </p>
+                    <div class="border-t border-slate-100 pt-6">
+                        <h4 class="font-bold text-slate-800 mb-3"><i class="fa-solid fa-bullseye text-emerald-600 mr-2"></i>Misi Gerakan GPD</h4>
+                        <ul class="space-y-2 text-sm text-slate-600">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-1"></i> Menggerakkan kepedulian sosial melalui aksi Bakti Sosial berkesinambungan.</li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-1"></i> Mendigitalisasi keanggotaan pemuda secara modern, efisien dan transparan.</li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-circle-check text-emerald-600 mt-1"></i> Membina kemandirian ekonomi pemuda melalui inkubasi UMKM lokal.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Banner Visi & Profil Singkat -->
+                <div class="bg-gradient-to-b from-emerald-900 to-emerald-950 rounded-3xl p-8 text-white flex flex-col justify-between shadow-lg">
+                    <div>
+                        <div class="bg-white/10 w-12 h-12 rounded-xl flex items-center justify-center mb-6 text-amber-400">
+                            <i class="fa-solid fa-crown text-xl"></i>
+                        </div>
+                        <h3 class="text-xs uppercase tracking-widest text-amber-400 font-extrabold mb-2">Visi Agung Kami</h3>
+                        <h4 class="text-2xl font-extrabold mb-6 leading-snug">Menjadi Pelopor Kebangkitan Pemuda yang Berdikari, Religius, dan Berdampak Nyata.</h4>
+                    </div>
+                    <div class="bg-emerald-900/50 border border-emerald-800 p-4 rounded-2xl text-xs space-y-1">
+                        <p class="text-emerald-300">Sekretariat:</p>
+                        <p class="font-bold text-white">Jl. Merdeka No. 45, Desa Sungai Segak, Kec. Segak Utama</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-8">
+                <div class="text-center max-w-xl mx-auto space-y-2">
+                    <h3 class="text-3xl font-black text-slate-800">Struktur Kepengurusan</h3>
+                    <p class="text-sm text-slate-500">Masa Jabatan Aktif Periode 2024 - 2029</p>
+                </div>
+
+                <div class="flex flex-col gap-8 items-center pt-4">
+                    <!-- Ketua Umum -->
+                    <div class="text-center">
+                        <div class="bg-gradient-to-b from-amber-400 to-amber-500 p-1.5 rounded-full inline-block shadow-lg">
+                            <img src="https://placehold.co/150x150/064e3b/ffffff?text=Ketua" class="w-24 h-24 rounded-full object-cover border-4 border-white" alt="Ketua Umum">
+                        </div>
+                        <h4 class="text-lg font-extrabold text-slate-800 mt-3">M. Rian Kurniawan</h4>
+                        <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Ketua Umum GPD</span>
+                    </div>
+
+                    <!-- Penghubung Alur -->
+                    <div class="w-1 h-8 bg-slate-200"></div>
+
+                    <!-- Pengurus Inti Setara -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-4xl">
+                        <!-- Sekretaris -->
+                        <div class="bg-slate-50 p-6 rounded-2xl text-center border border-slate-100 shadow-sm">
+                            <img src="https://placehold.co/150x150/065f46/ffffff?text=Sekretaris" class="w-16 h-16 rounded-full mx-auto object-cover border-2 border-emerald-600 mb-3" alt="Sekretaris">
+                            <h5 class="font-bold text-slate-800">Dwi Fitriani, S.Pd.</h5>
+                            <p class="text-xs text-slate-500 font-medium">Sekretaris Umum</p>
+                        </div>
+                        <!-- Wakil Ketua -->
+                        <div class="bg-slate-50 p-6 rounded-2xl text-center border border-slate-100 shadow-sm">
+                            <img src="https://placehold.co/150x150/065f46/ffffff?text=Waka" class="w-16 h-16 rounded-full mx-auto object-cover border-2 border-emerald-600 mb-3" alt="Wakil Ketua">
+                            <h5 class="font-bold text-slate-800">Hendra Saputra</h5>
+                            <p class="text-xs text-slate-500 font-medium">Wakil Ketua</p>
+                        </div>
+                        <!-- Bendahara -->
+                        <div class="bg-slate-50 p-6 rounded-2xl text-center border border-slate-100 shadow-sm">
+                            <img src="https://placehold.co/150x150/065f46/ffffff?text=Bendahara" class="w-16 h-16 rounded-full mx-auto object-cover border-2 border-emerald-600 mb-3" alt="Bendahara">
+                            <h5 class="font-bold text-slate-800">Rizky Amanda</h5>
+                            <p class="text-xs text-slate-500 font-medium">Bendahara Umum</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAMPILAN 2: PORTAL BERITA ==================== -->
+        <section id="view-berita" class="view-section space-y-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h3 class="text-3xl font-black text-slate-800">Warta Pemuda GPD</h3>
+                    <p class="text-slate-500 text-sm">Informasi terkini kegiatan dan pengumuman Gerakan Pemuda Desa.</p>
+                </div>
+                <!-- Admin shortcut to add news -->
+                <div id="admin-news-action" class="hidden">
+                    <button onclick="openAddBeritaModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition">
+                        <i class="fa-solid fa-plus mr-2"></i>Tulis Berita Baru
+                    </button>
+                </div>
+            </div>
+
+            <!-- News Grid -->
+            <div id="berita-list-container" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Dinamis diisi lewat JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAMPILAN 3: BAKTI SOSIAL ==================== -->
+        <section id="view-baksos" class="view-section space-y-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h3 class="text-3xl font-black text-slate-800">Ruang Peduli: Bakti Sosial</h3>
+                    <p class="text-slate-500 text-sm">Aksi nyata GPD Sungai Segak dalam meringankan beban masyarakat desa.</p>
+                </div>
+                <div id="admin-baksos-action" class="hidden">
+                    <button onclick="openAddBaksosModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow transition">
+                        <i class="fa-solid fa-plus mr-2"></i>Buat Agenda Baksos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Baksos List -->
+            <div id="baksos-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Dinamis diisi lewat JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAMPILAN 4: KARTU ANGGOTA (KTA) ==================== -->
+        <section id="view-kta" class="view-section space-y-8">
+            <!-- Non-LoggedIn View -->
+            <div id="kta-logged-out" class="max-w-md mx-auto text-center space-y-6 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm">
+                <div class="bg-amber-100 w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-amber-600">
+                    <i class="fa-solid fa-id-card text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-extrabold text-slate-800">Cetak KTA Digital Anda</h3>
+                <p class="text-slate-500 text-sm leading-relaxed">Kartu Anggota Resmi Digital dapat diakses secara instan setelah akun Anda diverifikasi oleh Admin. Silakan masuk terlebih dahulu.</p>
+                <button onclick="openLoginModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold shadow transition">
+                    Masuk ke Akun Saya
+                </button>
+            </div>
+
+            <!-- LoggedIn View -->
+            <div id="kta-logged-in" class="hidden grid grid-cols-1 lg:grid-cols-5 gap-8">
+                <!-- Personal Info Card -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm space-y-6">
+                    <h3 class="text-xl font-black text-slate-800">Informasi Keanggotaan</h3>
+                    <div class="flex items-center gap-4">
+                        <img id="member-detail-foto" src="" class="w-16 h-16 rounded-full object-cover border-2 border-emerald-500" alt="Avatar">
+                        <div>
+                            <h4 id="member-detail-nama" class="font-bold text-slate-800 text-lg">Nama Anggota</h4>
+                            <span id="member-detail-jabatan" class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-bold">Anggota Aktif</span>
+                        </div>
+                    </div>
+                    <div class="border-t border-slate-100 pt-4 space-y-3 text-sm">
+                        <div class="flex justify-between"><span class="text-slate-400">ID Keanggotaan:</span><span id="member-detail-id" class="font-bold text-slate-800">GPD-xxx</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Nomor Telepon:</span><span id="member-detail-hp" class="font-medium text-slate-800">-</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Tanggal Bergabung:</span><span id="member-detail-tgl" class="font-medium text-slate-800">-</span></div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl text-xs text-slate-500 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-info text-emerald-600 mt-0.5"></i>
+                        <p>Simpan atau cetak kartu ini sebagai bukti keanggotaan sah pada Gerakan Pemuda Desa Sungai Segak.</p>
+                    </div>
+                </div>
+
+                <!-- Card Preview & Rendering Canvas -->
+                <div class="lg:col-span-3 bg-white p-8 rounded-3xl border border-slate-100 shadow-sm flex flex-col items-center justify-between gap-6">
+                    <h3 class="text-xl font-black text-slate-800 self-start">KTA Digital Preview</h3>
+                    
+                    <!-- KTA Card Display Container -->
+                    <div class="relative w-full max-w-sm sm:max-w-md aspect-[1.58/1] rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-r from-emerald-800 to-teal-950 p-6 text-white flex flex-col justify-between border border-white/10">
+                        <div class="absolute inset-0 bg-[radial-gradient(#fff_1px,transparent_1px)] opacity-5 [background-size:12px_12px]"></div>
+                        <!-- Header Card -->
+                        <div class="flex justify-between items-start z-10">
+                            <div class="flex items-center gap-2">
+                                <div class="bg-amber-400 p-1.5 rounded-lg text-emerald-950">
+                                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-black tracking-widest leading-none">GPD</h4>
+                                    <span class="text-[8px] text-amber-300 font-bold uppercase">SUNGAI SEGAK</span>
+                                </div>
+                            </div>
+                            <span class="text-[9px] font-bold tracking-widest text-emerald-300 uppercase">KARTU ANGGOTA RESMI</span>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="flex items-center gap-4 z-10">
+                            <img id="card-display-foto" src="" class="w-16 h-20 sm:w-20 sm:h-24 rounded-lg object-cover border border-white/20 shadow-md bg-white/10" alt="Foto KTA">
+                            <div class="space-y-1 sm:space-y-2">
+                                <p id="card-display-nama" class="text-base sm:text-lg font-black tracking-wide leading-tight truncate max-w-[200px]">NAMA LENGKAP</p>
+                                <p id="card-display-jabatan" class="text-[10px] sm:text-xs text-amber-300 font-extrabold tracking-wider uppercase">ANGGOTA</p>
+                                <p id="card-display-id" class="text-xs sm:text-sm font-mono text-emerald-100">ID: GPD-00000</p>
+                            </div>
+                        </div>
+
+                        <!-- Card Footer -->
+                        <div class="flex justify-between items-end border-t border-white/10 pt-2 z-10">
+                            <div>
+                                <p class="text-[8px] text-emerald-300 uppercase leading-none">Masa Berlaku</p>
+                                <p class="text-[10px] font-extrabold text-white">SEUMUR HIDUP</p>
+                            </div>
+                            <div class="bg-white p-1 rounded">
+                                <!-- Static placeholder QR Code using inline element -->
+                                <div class="w-6 h-6 flex items-center justify-center bg-slate-100 text-slate-800 text-[8px] font-bold">GPD</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden Canvas for high quality PNG export -->
+                    <canvas id="kta-canvas" class="hidden" width="1012" height="638"></canvas>
+
+                    <!-- Download Trigger -->
+                    <button onclick="generateKTAPNG()" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-emerald-950 px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg transition duration-200">
+                        <i class="fa-solid fa-download mr-2"></i>Unduh Kartu (PNG)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAMPILAN 5: HUBUNGI KAMI ==================== -->
+        <section id="view-kontak" class="view-section space-y-8">
+            <h3 class="text-3xl font-black text-slate-800">Hubungi Pengurus GPD</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Kontak Form -->
+                <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-6">
+                    <h4 class="text-xl font-bold text-slate-800">Kirim Pesan Cepat</h4>
+                    <form id="contact-form" onsubmit="handleContactSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Nama Lengkap</label>
+                            <input type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Nomor Telepon</label>
+                            <input type="tel" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Subjek</label>
+                            <input type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Isi Pesan</label>
+                            <textarea id="contact-message-body" rows="4" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold transition">
+                            Kirim Pesan
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Kontak Person & Sosial Media Info -->
+                <div class="space-y-6">
+                    <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                        <h4 class="text-xl font-bold text-slate-800">Narahubung Resmi</h4>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-slate-100 w-10 h-10 rounded-xl flex items-center justify-center text-emerald-600"><i class="fa-solid fa-phone"></i></div>
+                                <div><p class="text-xs text-slate-400">WhatsApp / Call</p><p class="text-sm font-bold text-slate-800">+62 812-3456-7890</p></div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="bg-slate-100 w-10 h-10 rounded-xl flex items-center justify-center text-emerald-600"><i class="fa-solid fa-envelope"></i></div>
+                                <div><p class="text-xs text-slate-400">Email Resmi</p><p class="text-sm font-bold text-slate-800">info@gpd-sungaisegak.or.id</p></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                        <h4 class="text-xl font-bold text-slate-800">Media Sosial Pengurus</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <a href="#" class="flex items-center gap-3 bg-slate-50 hover:bg-emerald-50 p-4 rounded-xl border border-slate-100 transition">
+                                <i class="fa-brands fa-instagram text-2xl text-pink-600"></i>
+                                <div><p class="text-[10px] text-slate-400">Instagram</p><p class="text-xs font-bold text-slate-800">@gpd_sungaisegak</p></div>
+                            </a>
+                            <a href="#" class="flex items-center gap-3 bg-slate-50 hover:bg-emerald-50 p-4 rounded-xl border border-slate-100 transition">
+                                <i class="fa-brands fa-youtube text-2xl text-red-600"></i>
+                                <div><p class="text-[10px] text-slate-400">YouTube Channel</p><p class="text-xs font-bold text-slate-800">GPD TV</p></div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAMPILAN 6: ADMIN DASHBOARD ==================== -->
+        <section id="view-admin" class="view-section space-y-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h3 class="text-3xl font-black text-slate-800">Pusat Kendali Admin</h3>
+                    <p class="text-slate-500 text-sm">Kelola seluruh data anggota, berita, dan agenda baksos desa.</p>
+                </div>
+                <button onclick="handleLogout()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 py-2.5 rounded-xl font-bold text-sm transition">
+                    Keluar Sesi
+                </button>
+            </div>
+
+            <!-- Tab Kendali Data -->
+            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="flex border-b border-slate-100 bg-slate-50 p-2">
+                    <button onclick="switchAdminTab('anggota')" id="tab-btn-anggota" class="admin-tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-bold text-center text-emerald-600 bg-white shadow-sm transition">Anggota</button>
+                    <button onclick="switchAdminTab('berita')" id="tab-btn-berita" class="admin-tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-bold text-center text-slate-500 hover:text-slate-700 transition">Manajemen Berita</button>
+                    <button onclick="switchAdminTab('baksos')" id="tab-btn-baksos" class="admin-tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-bold text-center text-slate-500 hover:text-slate-700 transition">Agenda Baksos</button>
+                </div>
+
+                <!-- Admin Tab Content: Anggota -->
+                <div id="admin-tab-anggota" class="admin-tab-content p-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-slate-800">Daftar Anggota</h4>
+                        <button onclick="openAddMemberModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition">
+                            Tambah Anggota Baru
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 font-bold border-b border-slate-100">
+                                    <th class="p-4">Foto</th>
+                                    <th class="p-4">ID Anggota</th>
+                                    <th class="p-4">Nama Lengkap</th>
+                                    <th class="p-4">Jabatan</th>
+                                    <th class="p-4">Kontak</th>
+                                    <th class="p-4 text-right">Opsi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-anggota-rows">
+                                <!-- Rows injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Admin Tab Content: Berita -->
+                <div id="admin-tab-berita" class="admin-tab-content hidden p-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-slate-800">Kelola Publikasi Berita</h4>
+                        <button onclick="openAddBeritaModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition">
+                            Tulis Berita Baru
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 font-bold border-b border-slate-100">
+                                    <th class="p-4">Tanggal</th>
+                                    <th class="p-4">Judul Berita</th>
+                                    <th class="p-4">Penulis</th>
+                                    <th class="p-4 text-right">Opsi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-berita-rows">
+                                <!-- Rows injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Admin Tab Content: Baksos -->
+                <div id="admin-tab-baksos" class="admin-tab-content hidden p-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-slate-800">Manajemen Aksi Sosial</h4>
+                        <button onclick="openAddBaksosModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow transition">
+                            Buat Kegiatan Baru
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-400 font-bold border-b border-slate-100">
+                                    <th class="p-4">Nama Kegiatan</th>
+                                    <th class="p-4">Donasi Terkumpul</th>
+                                    <th class="p-4">Status</th>
+                                    <th class="p-4 text-right">Opsi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-baksos-rows">
+                                <!-- Rows injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER KAWASAN DESA -->
+    <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-800 p-2.5 rounded-xl text-amber-400 flex items-center justify-center">
+                    <i class="fa-solid fa-flag"></i>
+                </div>
+                <div>
+                    <h5 class="text-sm font-extrabold text-white tracking-widest leading-none">GPD SUNGAI SEGAK</h5>
+                    <span class="text-[10px] text-slate-500 font-semibold uppercase">Desa Sungai Segak, Kalimantan Barat</span>
+                </div>
+            </div>
+            <p class="text-xs">&copy; 2026 Gerakan Pemuda Desa Sungai Segak. Seluruh Hak Cipta Dilindungi.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL BOXES & POPUPS ==================== -->
+    
+    <!-- LOGIN PORTAL MODAL -->
+    <div id="login-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl relative">
+            <button onclick="closeLoginModal()" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="bg-emerald-100 w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-emerald-600 text-lg">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-slate-800">Verifikasi Masuk</h3>
+                    <p class="text-slate-500 text-xs">Gunakan Akun Anggota atau Pengurus Utama</p>
+                </div>
+                <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Username</label>
+                        <input type="text" id="login-username" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Kata Sandi</label>
+                        <input type="password" id="login-password" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                    </div>
+                    <div id="login-error-msg" class="hidden bg-rose-50 border border-rose-100 text-rose-600 text-xs p-3.5 rounded-xl font-medium"></div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold shadow transition">
+                        Masuk Portal GPD
+                    </button>
+                </form>
+                <div class="bg-slate-50 p-4 rounded-2xl text-xs text-slate-500">
+                    <p class="font-bold text-slate-700 mb-1">Panduan Pengguna Preview:</p>
+                    <p>• Admin: <span class="font-mono bg-slate-200 px-1 rounded">admin</span> / <span class="font-mono bg-slate-200 px-1 rounded">edudigital</span></p>
+                    <p class="mt-0.5">• Peserta/Anggota: <span class="font-mono bg-slate-200 px-1 rounded">peserta</span> / <span class="font-mono bg-slate-200 px-1 rounded">edudigital</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD ANGGOTA -->
+    <div id="modal-anggota" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-8 shadow-2xl relative overflow-y-auto max-h-[90vh]">
+            <button onclick="closeAddMemberModal()" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-6">
+                <h3 id="modal-anggota-title" class="text-2xl font-black text-slate-800">Daftarkan Anggota</h3>
+                <form id="form-anggota" onsubmit="handleAnggotaSubmit(event)" class="space-y-4">
+                    <input type="hidden" id="form-anggota-id">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">No Anggota (KTA)</label>
+                            <input type="text" id="form-anggota-no" required placeholder="Contoh: GPD-2024-001" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Nama Lengkap</label>
+                            <input type="text" id="form-anggota-nama" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Jabatan Struktur</label>
+                            <input type="text" id="form-anggota-jabatan" required placeholder="Contoh: Divisi Kehumasan" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Nomor WhatsApp</label>
+                            <input type="tel" id="form-anggota-hp" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Username Portal</label>
+                            <input type="text" id="form-anggota-username" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Password Portal</label>
+                            <input type="text" id="form-anggota-password" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">URL Foto Anggota</label>
+                        <input type="text" id="form-anggota-foto" placeholder="https://..." class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold shadow transition">
+                        Simpan Anggota
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD BERITA -->
+    <div id="modal-berita" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-8 shadow-2xl relative">
+            <button onclick="closeAddBeritaModal()" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-6">
+                <h3 class="text-2xl font-black text-slate-800">Publikasikan Berita Baru</h3>
+                <form id="form-berita" onsubmit="handleBeritaSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Judul Berita</label>
+                        <input type="text" id="form-berita-judul" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">URL Foto Sampul</label>
+                        <input type="text" id="form-berita-gambar" placeholder="https://..." class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Deskripsi Lengkap</label>
+                        <textarea id="form-berita-konten" rows="5" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold shadow transition">
+                        Tayangkan Berita
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD BAKSOS -->
+    <div id="modal-baksos" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-lg rounded-3xl p-8 shadow-2xl relative">
+            <button onclick="closeAddBaksosModal()" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-6">
+                <h3 class="text-2xl font-black text-slate-800">Buat Agenda Bakti Sosial</h3>
+                <form id="form-baksos" onsubmit="handleBaksosSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Nama Aksi Sosial</label>
+                        <input type="text" id="form-baksos-nama" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Target Anggaran (Rp)</label>
+                            <input type="number" id="form-baksos-target" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Dana Terkumpul (Rp)</label>
+                            <input type="number" id="form-baksos-terkumpul" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Deskripsi Kegiatan</label>
+                        <textarea id="form-baksos-deskripsi" rows="4" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold shadow transition">
+                        Simpan Agenda
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: READ FULL BERITA ARTICLE (LIGHTBOX) -->
+    <div id="modal-full-berita" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-2xl rounded-3xl p-8 shadow-2xl relative overflow-y-auto max-h-[90vh]">
+            <button onclick="closeFullBeritaModal()" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-6">
+                <img id="view-berita-img" src="" class="w-full h-64 object-cover rounded-2xl" alt="Cover">
+                <div class="flex items-center gap-4 text-xs text-slate-400">
+                    <span id="view-berita-tgl"></span>
+                    <span id="view-berita-penulis"></span>
+                </div>
+                <h3 id="view-berita-judul" class="text-2xl font-black text-slate-800"></h3>
+                <p id="view-berita-konten" class="text-slate-600 leading-relaxed whitespace-pre-line"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRMATION DIALOGUE (TAILWIND REPLACEMENT FOR native confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-6 text-center">
+            <div class="bg-rose-100 w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-rose-600 text-lg">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-lg font-black text-slate-800">Konfirmasi Aksi</h3>
+                <p id="confirm-modal-msg" class="text-slate-500 text-xs">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            </div>
+            <div class="flex gap-4">
+                <button id="confirm-cancel-btn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 py-3 rounded-xl text-xs font-bold transition">Batal</button>
+                <button id="confirm-yes-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-3 rounded-xl text-xs font-bold transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFIKASI POPUP CUSTOM -->
+    <div id="toast-notif" class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white py-4 px-6 rounded-2xl shadow-2xl flex items-center gap-3 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toast-message" class="text-xs font-semibold">Berhasil memproses aksi.</span>
+    </div>
+
+    <!-- ==================== LOGIKA JAVASCRIPT UTAMA ==================== -->
+    <script>
+        let appState = {
+            currentView: 'home',
+            currentUser: null,
+            adminActiveTab: 'anggota',
+            isOfflineMode: true, // Status penanda koneksi internet database
+            anggota: [
+                { id_anggota: "ANG-001", no_anggota: "GPD-2024-001", nama_lengkap: "Aris Setiawan", jabatan: "Divisi Pemberdayaan Pemuda", no_hp: "081299887766", username: "peserta", password: "edudigital", foto_url: "https://placehold.co/200x200/059669/ffffff?text=Aris", status_aktif: "Aktif", tanggal_bergabung: "2024-01-10" },
+                { id_anggota: "ANG-002", no_anggota: "GPD-2024-002", nama_lengkap: "Rian Kurniawan", jabatan: "Ketua Umum GPD", no_hp: "082155443322", username: "rian", password: "gpd2026password", foto_url: "https://placehold.co/200x200/059669/ffffff?text=Rian", status_aktif: "Aktif", tanggal_bergabung: "2024-01-01" },
+                { id_anggota: "ANG-003", no_anggota: "GPD-2024-003", nama_lengkap: "Siti Rahmawati", jabatan: "Kepala Hubungan Masyarakat", no_hp: "085244556677", username: "siti", password: "gpd2026password", foto_url: "https://placehold.co/200x200/059669/ffffff?text=Siti", status_aktif: "Aktif", tanggal_bergabung: "2024-02-15" }
+            ],
+            berita: [
+                { id_berita: "NW-001", judul: "Aksi Bersih Sungai GPD Cegah Banjir Musiman", konten_deskripsi: "Gerakan Pemuda Desa Sungai Segak bersama dinas terkait turun ke lapangan membersihkan timbunan sampah yang menumpuk di area aliran primer sungai desa. Kegiatan ini diikuti oleh sekitar 50 pemuda aktif.", gambar_url: "https://placehold.co/600x400/059669/ffffff?text=Aksi+Bersih+Sungai", tanggal: "2026-05-18", penulis: "Humas GPD" },
+                { id_berita: "NW-002", judul: "Inkubasi UMKM Pemuda Desa Sungai Segak Angkatan I", konten_deskripsi: "GPD Sungai Segak meresmikan program inkubasi wirausaha guna mendampingi usaha kreatif kecil milik pemuda desa agar melek teknologi dan memiliki pasar mandiri secara regional.", gambar_url: "https://placehold.co/600x400/059669/ffffff?text=Inkubasi+UMKM", tanggal: "2026-05-12", penulis: "Ketua GPD" }
+            ],
+            baksos: [
+                { id_baksos: "BS-001", nama_kegiatan: "Santunan Paket Sembako Duafa & Lansia", deskripsi: "Pembagian 100 paket sembako lengkap bagi warga pra-sejahtera dan kalangan jompo di Desa Sungai Segak.", target_dana: 10000000, dana_terkumpul: 10000000, status: "Selesai", tanggal_kegiatan: "2026-04-20" },
+                { id_baksos: "BS-002", nama_kegiatan: "Bakti Kesehatan & Khitan Massal Gratis", deskripsi: "Penyediaan layanan cek kesehatan gratis bagi lansia serta program khitan massal untuk anak yatim piatu desa.", target_dana: 15000000, dana_terkumpul: 9500000, status: "Aktif", tanggal_kegiatan: "2026-06-10" }
+            ]
+        };
+
+        window.onload = function() {
+            updateStatusBanner();
+            if (IS_PREVIEW) {
+                appState.isOfflineMode = true;
+                updateStatusBanner();
+                renderDashboard();
+                renderBerita();
+                renderBaksos();
+            } else {
+                fetchInitialData();
+            }
+        };
+
+        // ==================== INTERACTIVE UI HELPER ACTIONS ====================
+        function switchView(viewName) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(view => {
+                view.classList.remove('active');
+                view.style.display = 'none';
+            });
+
+            // Show active view
+            const activeView = document.getElementById(`view-${viewName}`);
+            if (activeView) {
+                activeView.style.display = 'block';
+                setTimeout(() => {
+                    activeView.classList.add('active');
+                }, 50);
+            }
+
+            // Update desktop nav button highlights
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-emerald-800', 'active');
+            });
+            
+            // Find corresponding buttons and make them active
+            const btns = Array.from(document.querySelectorAll('.nav-btn'));
+            const targetBtn = btns.find(btn => btn.getAttribute('onclick').includes(`switchView('${viewName}')`));
+            if (targetBtn) {
+                targetBtn.classList.add('bg-emerald-800', 'active');
+            }
+
+            appState.currentView = viewName;
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function scrollToElement(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function openLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden');
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.add('hidden');
+        }
+
+        function openAddMemberModal(id = null) {
+            const modal = document.getElementById('modal-anggota');
+            const form = document.getElementById('form-anggota');
+            form.reset();
+            
+            if (id) {
+                document.getElementById('modal-anggota-title').textContent = "Ubah Data Anggota";
+                const member = appState.anggota.find(a => a.id_anggota === id);
+                if (member) {
+                    document.getElementById('form-anggota-id').value = member.id_anggota;
+                    document.getElementById('form-anggota-no').value = member.no_anggota;
+                    document.getElementById('form-anggota-nama').value = member.nama_lengkap;
+                    document.getElementById('form-anggota-jabatan').value = member.jabatan;
+                    document.getElementById('form-anggota-hp').value = member.no_hp;
+                    document.getElementById('form-anggota-username').value = member.username;
+                    document.getElementById('form-anggota-password').value = member.password;
+                    document.getElementById('form-anggota-foto').value = member.foto_url;
+                }
+            } else {
+                document.getElementById('modal-anggota-title').textContent = "Daftarkan Anggota Baru";
+                document.getElementById('form-anggota-id').value = "";
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeAddMemberModal() {
+            document.getElementById('modal-anggota').classList.add('hidden');
+        }
+
+        function openAddBeritaModal() {
+            document.getElementById('form-berita').reset();
+            document.getElementById('modal-berita').classList.remove('hidden');
+        }
+
+        function closeAddBeritaModal() {
+            document.getElementById('modal-berita').classList.add('hidden');
+        }
+
+        function openAddBaksosModal() {
+            document.getElementById('form-baksos').reset();
+            document.getElementById('modal-baksos').classList.remove('hidden');
+        }
+
+        function closeAddBaksosModal() {
+            document.getElementById('modal-baksos').classList.add('hidden');
+        }
+
+        function openFullBerita(id) {
+            const berita = appState.berita.find(b => b.id_berita === id);
+            if (berita) {
+                document.getElementById('view-berita-img').src = berita.gambar_url || 'https://placehold.co/600x400/059669/ffffff?text=GPD+Berita';
+                document.getElementById('view-berita-tgl').innerHTML = `<i class="fa-solid fa-calendar mr-1.5"></i>${berita.tanggal}`;
+                document.getElementById('view-berita-penulis').innerHTML = `<i class="fa-solid fa-user mr-1.5"></i>${berita.penulis}`;
+                document.getElementById('view-berita-judul').textContent = berita.judul;
+                document.getElementById('view-berita-konten').textContent = berita.konten_deskripsi;
+                document.getElementById('modal-full-berita').classList.remove('hidden');
+            }
+        }
+
+        function closeFullBeritaModal() {
+            document.getElementById('modal-full-berita').classList.add('hidden');
+        }
+
+        // ==================== CONFIRMATION DIALOGUE DRIVER ====================
+        let confirmCallback = null;
+        function showConfirm(message, callback) {
+            document.getElementById('confirm-modal-msg').textContent = message;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            confirmCallback = callback;
+        }
+
+        document.getElementById('confirm-cancel-btn').onclick = function() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirm-yes-btn').onclick = function() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        };
+
+        // ==================== SYSTEM BANNER & TOAST HANDLERS ====================
+        function updateStatusBanner() {
+            const banner = document.getElementById('connection-status-banner');
+            const text = document.getElementById('connection-status-text');
+            
+            if (IS_PREVIEW) {
+                banner.className = "bg-amber-500 text-emerald-950 text-center py-2 px-4 text-xs font-bold shadow-inner flex items-center justify-center gap-2";
+                text.textContent = "Menggunakan Mode Demo (Offline). Data tidak akan tersimpan secara permanen ke Google Sheets.";
+            } else if (appState.isOfflineMode) {
+                banner.className = "bg-rose-600 text-white text-center py-2 px-4 text-xs font-bold shadow-inner flex items-center justify-center gap-2 animate-pulse";
+                text.textContent = "Gagal terhubung dengan database Google Sheets! Menggunakan cadangan lokal (Mode Offline Aktif).";
+            } else {
+                banner.className = "bg-emerald-600 text-white text-center py-2 px-4 text-xs font-bold shadow-inner flex items-center justify-center gap-2";
+                text.textContent = "Koneksi Berhasil! Aplikasi terhubung secara Realtime dengan Database Google Sheets.";
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast-notif');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+            
+            msg.textContent = message;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-500';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+            
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // ==================== DATABASE/DUMMY COMMUNICATOR ====================
+        async function fetchInitialData() {
+            try {
+                const response = await fetch(`${GAS_URL}?action=getInitialData`);
+                if (!response.ok) throw new Error("HTTP error " + response.status);
+                
+                const res = await response.json();
+                if (res.status === 'success') {
+                    appState.anggota = res.anggota;
+                    appState.berita = res.berita;
+                    appState.baksos = res.baksos;
+                    appState.isOfflineMode = false;
+                    
+                    updateStatusBanner();
+                    renderDashboard();
+                    renderBerita();
+                    renderBaksos();
+                } else {
+                    throw new Error(res.message || "Gagal memproses data di server");
+                }
+            } catch (e) {
+                console.error("Gagal terhubung dengan backend GAS:", e);
+                appState.isOfflineMode = true;
+                
+                updateStatusBanner();
+                showToast("Gagal tersambung ke server. Menggunakan data cadangan lokal.", "error");
+                
+                renderDashboard();
+                renderBerita();
+                renderBaksos();
+            }
+        }
+
+        async function sendGASRequest(action, data) {
+            if (appState.isOfflineMode || IS_PREVIEW) {
+                showToast("Simulasi penyimpanan data berhasil (Mode Demo)!");
+                return { status: "success" };
+            }
+            
+            try {
+                const response = await fetch(GAS_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'text/plain'
+                    },
+                    body: JSON.stringify({ action: action, data: data })
+                });
+                return await response.json();
+            } catch (e) {
+                console.error("Gagal melakukan request ke backend GAS:", e);
+                showToast("Koneksi ke database gagal! Perubahan tersimpan secara lokal.", "error");
+                throw e;
+            }
+        }
+
+        // ==================== FRONTEND RENDERING LOGIC ====================
+        function renderDashboard() {
+            document.getElementById('stat-total-anggota').textContent = appState.anggota.length;
+            document.getElementById('stat-total-berita').textContent = appState.berita.length;
+            document.getElementById('stat-total-baksos').textContent = appState.baksos.length;
+            
+            // Render Admin table rows
+            const tableRows = document.getElementById('admin-anggota-rows');
+            tableRows.innerHTML = '';
+            appState.anggota.forEach(ang => {
+                tableRows.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition">
+                        <td class="p-4"><img src="${ang.foto_url || 'https://placehold.co/50x50/059669/ffffff?text=GPD'}" class="w-10 h-10 rounded-full object-cover shadow-sm" onerror="this.onerror=null;this.src='https://placehold.co/100x100/059669/ffffff?text=GPD'"></td>
+                        <td class="p-4 font-mono font-bold text-slate-800">${ang.no_anggota}</td>
+                        <td class="p-4 font-semibold text-slate-800">${ang.nama_lengkap}</td>
+                        <td class="p-4"><span class="text-xs bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-bold">${ang.jabatan}</span></td>
+                        <td class="p-4 text-xs font-semibold text-slate-500">${ang.no_hp}</td>
+                        <td class="p-4 text-right space-x-1">
+                            <button onclick="openAddMemberModal('${ang.id_anggota}')" class="text-emerald-600 hover:text-emerald-800 p-2"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="handleDeleteAnggota('${ang.id_anggota}')" class="text-rose-600 hover:text-rose-800 p-2"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderBerita() {
+            const container = document.getElementById('berita-list-container');
+            const adminContainer = document.getElementById('admin-berita-rows');
+            container.innerHTML = '';
+            adminContainer.innerHTML = '';
+
+            appState.berita.forEach(br => {
+                container.innerHTML += `
+                    <article class="bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-md transition">
+                        <img src="${br.gambar_url || 'https://placehold.co/600x400/059669/ffffff?text=GPD+Berita'}" class="w-full h-48 object-cover" onerror="this.onerror=null;this.src='https://placehold.co/600x400/059669/ffffff?text=Warta+GPD'">
+                        <div class="p-6 space-y-4">
+                            <div class="flex items-center justify-between text-xs font-medium text-slate-400">
+                                <span><i class="fa-solid fa-calendar mr-1.5"></i>${br.tanggal}</span>
+                                <span><i class="fa-solid fa-user mr-1.5"></i>${br.penulis}</span>
+                            </div>
+                            <h4 class="text-lg font-extrabold text-slate-800 leading-snug">${br.judul}</h4>
+                            <p class="text-sm text-slate-600 line-clamp-3">${br.konten_deskripsi}</p>
+                            <button onclick="openFullBerita('${br.id_berita}')" class="w-full border border-slate-100 hover:bg-slate-50 py-2 rounded-xl text-xs font-bold text-emerald-700 transition">Baca Selengkapnya</button>
+                        </div>
+                    </article>
+                `;
+
+                adminContainer.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition text-sm">
+                        <td class="p-4">${br.tanggal}</td>
+                        <td class="p-4 font-semibold text-slate-800">${br.judul}</td>
+                        <td class="p-4">${br.penulis}</td>
+                        <td class="p-4 text-right">
+                            <button onclick="handleDeleteBerita('${br.id_berita}')" class="text-rose-600 hover:text-rose-800 p-2"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderBaksos() {
+            const container = document.getElementById('baksos-list-container');
+            const adminContainer = document.getElementById('admin-baksos-rows');
+            container.innerHTML = '';
+            adminContainer.innerHTML = '';
+
+            appState.baksos.forEach(bk => {
+                const progressPercent = Math.min(Math.round((bk.dana_terkumpul / bk.target_dana) * 100), 100);
+                
+                container.innerHTML += `
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col justify-between gap-6">
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="bg-blue-50 text-blue-700 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">${bk.status}</span>
+                                <span class="text-xs text-slate-400 font-bold"><i class="fa-solid fa-clock mr-1.5"></i>${bk.tanggal_kegiatan}</span>
+                            </div>
+                            <h4 class="text-xl font-bold text-slate-800 leading-snug">${bk.nama_kegiatan}</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed">${bk.deskripsi}</p>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-end text-xs font-bold">
+                                <div>
+                                    <p class="text-slate-400">Terkumpul:</p>
+                                    <p class="text-sm text-emerald-600 font-black">Rp ${bk.dana_terkumpul.toLocaleString('id-ID')}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-slate-400">Target Anggaran:</p>
+                                    <p class="text-slate-500 font-extrabold">Rp ${bk.target_dana.toLocaleString('id-ID')}</p>
+                                </div>
+                            </div>
+                            <!-- Progress Bar -->
+                            <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                                <div class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400 font-bold">
+                                <span>PROGRES BAKTI SOSIAL</span>
+                                <span class="text-emerald-600">${progressPercent}% TERCAPAI</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                adminContainer.innerHTML += `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition text-sm">
+                        <td class="p-4 font-semibold text-slate-800">${bk.nama_kegiatan}</td>
+                        <td class="p-4">Rp ${bk.dana_terkumpul.toLocaleString('id-ID')} / Rp ${bk.target_dana.toLocaleString('id-ID')}</td>
+                        <td class="p-4"><span class="px-2 py-1 rounded text-xs font-bold ${bk.status === 'Selesai' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-100 text-emerald-800'}">${bk.status}</span></td>
+                        <td class="p-4 text-right">
+                            <button onclick="handleDeleteBaksos('${bk.id_baksos}')" class="text-rose-600 hover:text-rose-800 p-2"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ==================== ACCOUNT VERIFICATION & LOGIN ACTION ====================
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const userIn = document.getElementById('login-username').value;
+            const passIn = document.getElementById('login-password').value;
+            const errorMsg = document.getElementById('login-error-msg');
+
+            // 1. Check Admin Account
+            if (userIn === 'admin' && passIn === 'edudigital') {
+                authenticateUser({ role: 'admin', nama_lengkap: 'Pengurus Inti GPD', username: 'admin' });
+                return;
+            }
+
+            // 2. Check Member Accounts
+            const matchedMember = appState.anggota.find(m => m.username === userIn && m.password === passIn);
+            if (matchedMember) {
+                authenticateUser({ role: 'member', ...matchedMember });
+                return;
+            }
+
+            // Failure
+            errorMsg.classList.remove('hidden');
+            errorMsg.textContent = "Kombinasi Username dan Password tidak cocok!";
+        }
+
+        function authenticateUser(userSession) {
+            appState.currentUser = userSession;
+            document.getElementById('login-error-msg').classList.add('hidden');
+            closeLoginModal();
+            
+            // Adjust header elements
+            document.getElementById('login-nav-btn').classList.add('hidden');
+            const statusBox = document.getElementById('user-status');
+            statusBox.classList.remove('hidden');
+            
+            if (userSession.role === 'admin') {
+                statusBox.innerHTML = `
+                    <button onclick="switchView('admin')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-laptop-code text-emerald-600"></i>Panel Admin
+                    </button>
+                `;
+                document.getElementById('admin-news-action').classList.remove('hidden');
+                document.getElementById('admin-baksos-action').classList.remove('hidden');
+                switchView('admin');
+                showToast("Berhasil Masuk sebagai Pengurus Inti!");
+            } else {
+                // Member session KTA Digital loader
+                statusBox.innerHTML = `
+                    <div class="flex items-center gap-2 bg-emerald-950 border border-emerald-800 px-3 py-1.5 rounded-xl">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <p class="text-xs font-bold">${userSession.nama_lengkap}</p>
+                        <button onclick="handleLogout()" class="text-xs text-rose-300 hover:text-rose-400 ml-2 font-bold uppercase tracking-widest"><i class="fa-solid fa-power-off"></i></button>
+                    </div>
+                `;
+                loadKTADigital(userSession);
+                switchView('kta');
+                showToast(`Selamat datang kembali, ${userSession.nama_lengkap}!`);
+            }
+        }
+
+        function handleLogout() {
+            appState.currentUser = null;
+            document.getElementById('login-nav-btn').classList.remove('hidden');
+            document.getElementById('user-status').classList.add('hidden');
+            
+            // Lock KTA Digital page back
+            document.getElementById('kta-logged-out').classList.remove('hidden');
+            document.getElementById('kta-logged-in').classList.add('hidden');
+            
+            // Lock Admin UI elements
+            document.getElementById('admin-news-action').classList.add('hidden');
+            document.getElementById('admin-baksos-action').classList.add('hidden');
+
+            switchView('home');
+            showToast("Sesi akun berhasil dikeluarkan.", "error");
+        }
+
+        // ==================== KTA GENERATOR ENGINE ====================
+        function loadKTADigital(member) {
+            document.getElementById('kta-logged-out').classList.add('hidden');
+            document.getElementById('kta-logged-in').classList.remove('hidden');
+
+            // Detail Panel
+            document.getElementById('member-detail-nama').textContent = member.nama_lengkap;
+            document.getElementById('member-detail-jabatan').textContent = member.jabatan;
+            document.getElementById('member-detail-id').textContent = member.no_anggota;
+            document.getElementById('member-detail-hp').textContent = member.no_hp;
+            document.getElementById('member-detail-tgl').textContent = member.tanggal_bergabung;
+            document.getElementById('member-detail-foto').src = member.foto_url || 'https://placehold.co/100x100/059669/ffffff?text=GPD';
+
+            // KTA Card HTML Preview
+            document.getElementById('card-display-nama').textContent = member.nama_lengkap.toUpperCase();
+            document.getElementById('card-display-jabatan').textContent = member.jabatan.toUpperCase();
+            document.getElementById('card-display-id').textContent = `ID: ${member.no_anggota}`;
+            document.getElementById('card-display-foto').src = member.foto_url || 'https://placehold.co/200x200/059669/ffffff?text=GPD';
+        }
+
+        // Draw and export KTA to PNG using native HTML5 Canvas rendering
+        function generateKTAPNG() {
+            if (!appState.currentUser) return;
+            const user = appState.currentUser;
+            const canvas = document.getElementById('kta-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Build high resolution template (1012px x 638px)
+            // 1. Background Gradient
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, '#064e3b'); // Emerald-900
+            gradient.addColorStop(1, '#0f172a'); // Slate-900
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw clean subtle pattern grid lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for(let i=0; i<canvas.width; i+=40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+            }
+            for(let j=0; j<canvas.height; j+=40) {
+                ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(canvas.width, j); ctx.stroke();
+            }
+
+            // 2. Golden Accent Elements
+            ctx.fillStyle = '#f59e0b'; // Amber-500
+            ctx.fillRect(40, 40, 20, 20); // Mini golden square logo
+            
+            // 3. Card Title text
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 24px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('APLIKASI GPD SUNGAI SEGAK', 75, 55);
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText('KARTU ANGGOTA RESMI', 75, 75);
+
+            // Draw golden separator line
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(40, 110); ctx.lineTo(canvas.width-40, 110); ctx.stroke();
+
+            // 4. Draw Avatar Image or Placeholder box
+            const avatar = new Image();
+            avatar.crossOrigin = "anonymous";
+            avatar.src = user.foto_url || 'https://placehold.co/200x200/059669/ffffff?text=Avatar';
+            
+            avatar.onload = function() {
+                // Frame for avatar
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(50, 160, 220, 280);
+                ctx.drawImage(avatar, 52, 162, 216, 276);
+
+                // 5. Render Core Member Information
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'extrabold 42px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText(user.nama_lengkap.toUpperCase(), 310, 220);
+
+                ctx.fillStyle = '#f59e0b';
+                ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText(user.jabatan.toUpperCase(), 310, 260);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.font = '18px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('NOMOR KTA DIGITAL', 310, 340);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 28px "Courier New", monospace';
+                ctx.fillText(user.no_anggota, 310, 380);
+
+                // Footer lines
+                ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.font = '14px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('Diterbitkan pada: ' + user.tanggal_bergabung, 310, 480);
+                ctx.fillText('Status: Seumur Hidup / Aktif', 310, 505);
+
+                // Trigger automatic immediate client download
+                const imgURL = canvas.toDataURL('image/png');
+                const triggerLink = document.createElement('a');
+                triggerLink.download = `KTA-GPD-${user.nama_lengkap.replace(/\s+/g, '-').toLowerCase()}.png`;
+                triggerLink.href = imgURL;
+                document.body.appendChild(triggerLink);
+                triggerLink.click();
+                document.body.removeChild(triggerLink);
+                showToast("KTA Berhasil diunduh!");
+            };
+
+            avatar.onerror = function() {
+                // Fallback rendering if cross-origin or local image fails to compile inside canvas context
+                ctx.fillStyle = '#059669';
+                ctx.fillRect(52, 162, 216, 276);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 24px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('GPD', 120, 300);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'extrabold 42px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText(user.nama_lengkap.toUpperCase(), 310, 220);
+
+                ctx.fillStyle = '#f59e0b';
+                ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText(user.jabatan.toUpperCase(), 310, 260);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.font = '18px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('NOMOR KTA DIGITAL', 310, 340);
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 28px "Courier New", monospace';
+                ctx.fillText(user.no_anggota, 310, 380);
+
+                ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.font = '14px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText('Diterbitkan pada: ' + user.tanggal_bergabung, 310, 480);
+                ctx.fillText('Status: Seumur Hidup / Aktif', 310, 505);
+
+                const imgURL = canvas.toDataURL('image/png');
+                const triggerLink = document.createElement('a');
+                triggerLink.download = `KTA-GPD-${user.nama_lengkap.replace(/\s+/g, '-').toLowerCase()}.png`;
+                triggerLink.href = imgURL;
+                document.body.appendChild(triggerLink);
+                triggerLink.click();
+                document.body.removeChild(triggerLink);
+                showToast("KTA Berhasil diunduh!");
+            };
+        }
+
+        // ==================== ADMIN OPERATIONS (C-U-D) ====================
+        function switchAdminTab(tabName) {
+            appState.adminActiveTab = tabName;
+            
+            // Buttons visual update
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.className = "admin-tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-bold text-center text-slate-500 hover:text-slate-700 transition";
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.className = "admin-tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-bold text-center text-emerald-600 bg-white shadow-sm transition";
+
+            // Content frames swap
+            document.querySelectorAll('.admin-tab-content').forEach(cont => cont.classList.add('hidden'));
+            document.getElementById(`admin-tab-${tabName}`).classList.remove('hidden');
+        }
+
+        // HANDLE SUBMISSIONS
+        async function handleAnggotaSubmit(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('form-anggota-id').value;
+            const userIn = document.getElementById('form-anggota-username').value;
+            
+            // Check username collisions
+            if (!idVal && appState.anggota.some(a => a.username === userIn)) {
+                showToast("Username tersebut sudah terpakai anggota lain!", "error");
+                return;
+            }
+
+            const payload = {
+                id_anggota: idVal || "ANG-" + Math.floor(Math.random()*10000),
+                no_anggota: document.getElementById('form-anggota-no').value,
+                nama_lengkap: document.getElementById('form-anggota-nama').value,
+                jabatan: document.getElementById('form-anggota-jabatan').value,
+                no_hp: document.getElementById('form-anggota-hp').value,
+                username: userIn,
+                password: document.getElementById('form-anggota-password').value,
+                foto_url: document.getElementById('form-anggota-foto').value || 'https://placehold.co/200x200/059669/ffffff?text=Avatar',
+                status_aktif: "Aktif",
+                tanggal_bergabung: new Date().toISOString().split('T')[0]
+            };
+
+            if (IS_PREVIEW) {
+                if (idVal) {
+                    const idx = appState.anggota.findIndex(a => a.id_anggota === idVal);
+                    if (idx !== -1) appState.anggota[idx] = payload;
+                } else {
+                    appState.anggota.push(payload);
+                }
+                renderDashboard();
+                closeAddMemberModal();
+                showToast("Penyimpanan data anggota sukses (Preview Mode)!");
+            } else {
+                showToast("Sedang menyimpan ke server...");
+                try {
+                    const res = await sendGASRequest("saveAnggota", payload);
+                    if (res.status === "success") {
+                        await fetchInitialData();
+                        closeAddMemberModal();
+                        showToast("Anggota berhasil disimpan ke Google Sheets!");
+                    } else {
+                        showToast("Gagal menyimpan: " + res.message, "error");
+                    }
+                } catch (err) {
+                    showToast("Gagal menyimpan data ke database online", "error");
+                }
+            }
+        }
+
+        async function handleDeleteAnggota(id) {
+            showConfirm("Apakah Anda yakin ingin menonaktifkan/menghapus anggota ini?", async () => {
+                if (IS_PREVIEW) {
+                    appState.anggota = appState.anggota.filter(a => a.id_anggota !== id);
+                    renderDashboard();
+                    showToast("Anggota berhasil dihapus dari sistem (Preview Mode).", "error");
+                } else {
+                    showToast("Sedang menghapus dari server...");
+                    try {
+                        const res = await sendGASRequest("deleteAnggota", { id_anggota: id });
+                        if (res.status === "success") {
+                            await fetchInitialData();
+                            showToast("Anggota berhasil dihapus dari database!");
+                        } else {
+                            showToast("Gagal menghapus: " + res.message, "error");
+                        }
+                    } catch (err) {
+                        showToast("Gagal menghubungi server", "error");
+                    }
+                }
+            });
+        }
+
+        async function handleBeritaSubmit(e) {
+            e.preventDefault();
+            const payload = {
+                id_berita: "NW-" + Math.floor(Math.random()*10000),
+                judul: document.getElementById('form-berita-judul').value,
+                gambar_url: document.getElementById('form-berita-gambar').value,
+                konten_deskripsi: document.getElementById('form-berita-konten').value,
+                tanggal: new Date().toISOString().split('T')[0],
+                penulis: appState.currentUser ? appState.currentUser.nama_lengkap : "Admin GPD"
+            };
+
+            if (IS_PREVIEW) {
+                appState.berita.unshift(payload);
+                renderBerita();
+                closeAddBeritaModal();
+                showToast("Berita baru berhasil diterbitkan (Preview Mode)!");
+            } else {
+                showToast("Sedang menerbitkan berita ke server...");
+                try {
+                    const res = await sendGASRequest("saveBerita", payload);
+                    if (res.status === "success") {
+                        await fetchInitialData();
+                        closeAddBeritaModal();
+                        showToast("Berita baru sukses diterbitkan!");
+                    } else {
+                        showToast("Gagal menerbitkan: " + res.message, "error");
+                    }
+                } catch (err) {
+                    showToast("Gagal mengirim berita ke database", "error");
+                }
+            }
+        }
+
+        async function handleDeleteBerita(id) {
+            showConfirm("Hapus rilis warta berita ini?", async () => {
+                if (IS_PREVIEW) {
+                    appState.berita = appState.berita.filter(b => b.id_berita !== id);
+                    renderBerita();
+                    showToast("Berita dihapus (Preview Mode).", "error");
+                } else {
+                    showToast("Sedang menghapus berita di server...");
+                    try {
+                        const res = await sendGASRequest("deleteBerita", { id_berita: id });
+                        if (res.status === "success") {
+                            await fetchInitialData();
+                            showToast("Berita berhasil dihapus!");
+                        } else {
+                            showToast("Gagal menghapus: " + res.message, "error");
+                        }
+                    } catch (err) {
+                        showToast("Gagal berkomunikasi dengan server", "error");
+                    }
+                }
+            });
+        }
+
+        async function handleBaksosSubmit(e) {
+            e.preventDefault();
+            const payload = {
+                id_baksos: "BS-" + Math.floor(Math.random()*10000),
+                nama_kegiatan: document.getElementById('form-baksos-nama').value,
+                target_dana: parseFloat(document.getElementById('form-baksos-target').value),
+                dana_terkumpul: parseFloat(document.getElementById('form-baksos-terkumpul').value),
+                deskripsi: document.getElementById('form-baksos-deskripsi').value,
+                status: "Aktif",
+                tanggal_kegiatan: new Date().toISOString().split('T')[0]
+            };
+
+            if (IS_PREVIEW) {
+                appState.baksos.push(payload);
+                renderBaksos();
+                closeAddBaksosModal();
+                showToast("Agenda Bakti Sosial baru berhasil dicatatkan (Preview Mode)!");
+            } else {
+                showToast("Sedang mendaftarkan baksos ke server...");
+                try {
+                    const res = await sendGASRequest("saveBaksos", payload);
+                    if (res.status === "success") {
+                        await fetchInitialData();
+                        closeAddBaksosModal();
+                        showToast("Agenda Bakti Sosial sukses didaftarkan!");
+                    } else {
+                        showToast("Gagal menyimpan baksos: " + res.message, "error");
+                    }
+                } catch (err) {
+                    showToast("Gagal menyimpan ke server baksos", "error");
+                }
+            }
+        }
+
+        async function handleDeleteBaksos(id) {
+            showConfirm("Hapus agenda baksos ini?", async () => {
+                if (IS_PREVIEW) {
+                    appState.baksos = appState.baksos.filter(b => b.id_baksos !== id);
+                    renderBaksos();
+                    showToast("Agenda baksos dihapus (Preview Mode).", "error");
+                } else {
+                    showToast("Sedang menghapus agenda di server...");
+                    try {
+                        const res = await sendGASRequest("deleteBaksos", { id_baksos: id });
+                        if (res.status === "success") {
+                            await fetchInitialData();
+                            showToast("Agenda Bakti Sosial berhasil dihapus!");
+                        } else {
+                            showToast("Gagal menghapus: " + res.message, "error");
+                        }
+                    } catch (err) {
+                        showToast("Gagal menghubungi server", "error");
+                    }
+                }
+            });
+        }
+
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            showToast("Terima kasih! Pesan Anda telah terkirim kepada Tim Pengurus GPD.");
+            document.getElementById('contact-form').reset();
+        }
+    </script>
+</body>
+</html>
